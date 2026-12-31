@@ -47,7 +47,36 @@ The free demo includes a Simulation Mode, so you can explore the app before conn
 
 Tarexen Studio just launched this app, and your feedback helps us decide what to build next.
 
-This repository is a showcase and support page. The app itself is distributed through [itch.io](https://tarexen.itch.io/local-ai-command-deck) and [Payhip](https://payhip.com/b/DCVfe). Issues are welcome for bug reports and feature requests: [open an issue](https://github.com/aihub8206-eng/local-ai-command-deck/issues). Please don't include private data in bug reports.
+This repository holds the free v1.0 source code. Ready-to-run builds are distributed through [itch.io](https://tarexen.itch.io/local-ai-command-deck) and [Payhip](https://payhip.com/b/DCVfe). Issues are welcome for bug reports and feature requests: [open an issue](https://github.com/aihub8206-eng/local-ai-command-deck/issues). Please don't include private data in bug reports.
+
+
+## ▸ Build from source
+
+This repository contains the source code for the **free v1.0 demo** of Local AI Command Deck. The full **v1.1.0** plus the **v1.2 Rust/Tauri Linux bonus** are available on [Payhip](https://payhip.com/b/DCVfe).
+
+**You need:** [Node.js](https://nodejs.org/) 20 or newer (with npm), and internet access the first time so npm can download Electron.
+
+```bash
+git clone https://github.com/aihub8206-eng/local-ai-command-deck.git
+cd local-ai-command-deck
+npm install
+npm start          # launch the app
+npm run start:dev  # launch with DevTools
+```
+
+If Electron's binary was not downloaded during `npm install`, run `node node_modules/electron/install.js` and then `npm start` again.
+
+**Package installers** (output goes to `release/`):
+
+| Command | Output |
+| --- | --- |
+| `npm run dist:win` | Windows x64 installer and portable `.exe` |
+| `npm run dist:linux` | Linux x64 `.AppImage` and `.tar.gz` |
+| `npm run dist:mac` | macOS `.dmg` (must be built on macOS) |
+
+**What's inside:** `main.js` (Electron main process), `preload.js` (secure bridge), `renderer/` (the HUD interface, styles and bundled fonts), `build/` (app icons) and `electron-builder.yml` (packaging settings).
+
+**License:** the source code is MIT licensed (see [LICENSE](LICENSE)). The bundled pixel fonts are under the SIL Open Font License 1.1 (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
 
 ---
 

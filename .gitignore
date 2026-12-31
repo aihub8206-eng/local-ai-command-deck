@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output and packaged apps
+release/
+dist/
+build-output/
+out/
+*.AppImage
+*.exe
+*.deb
+*.dmg
+*.zip
+*.tar.gz
+*.asar
+
+# Local data, secrets and logs
+.env
+.env.*
+*.log
+tarexen-deck-data.json
+npm-debug.log*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

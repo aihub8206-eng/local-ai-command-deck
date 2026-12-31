@@ -1,0 +1,51 @@
+appId: studio.tarexen.commanddeck
+productName: Tarexen Local AI Command Deck
+copyright: Copyright © 2026 Tarexen
+asar: true
+directories:
+  output: release
+  buildResources: build
+files:
+  - main.js
+  - preload.js
+  - renderer/**/*
+  - build/icon.png
+  - package.json
+  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  artifactName: Tarexen-Command-Deck-${version}-win-${arch}-${target}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Tarexen Command Deck
+  uninstallDisplayName: Tarexen Local AI Command Deck
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+portable:
+  artifactName: Tarexen-Command-Deck-${version}-win-portable.${ext}
+mac:
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  artifactName: Tarexen-Command-Deck-${version}-mac-${arch}.${ext}
+  darkModeSupport: true
+dmg:
+  title: Tarexen Command Deck ${version}
+linux:
+  icon: build/icon.png
+  category: Development
+  synopsis: Offline command deck for local AI models (Ollama, LM Studio)
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+  artifactName: Tarexen-Command-Deck-${version}-linux-${arch}.${ext}

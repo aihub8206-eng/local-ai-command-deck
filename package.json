@@ -1,0 +1,24 @@
+{
+  "name": "tarexen-command-deck",
+  "productName": "Tarexen Local AI Command Deck",
+  "version": "1.0.0",
+  "description": "Tarexen — Local AI Command Deck: offline Model Arena, Automation Chain Deck and Prompt Vault for Ollama and LM Studio.",
+  "main": "main.js",
+  "author": "Tarexen Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "start:dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win --mac --linux",
+    "dist:win": "electron-builder --win nsis portable --x64",
+    "dist:mac": "electron-builder --mac dmg --x64 --arm64",
+    "dist:linux": "electron-builder --linux AppImage tar.gz --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  },
+  "desktopName": "tarexen-command-deck.desktop"
+}
