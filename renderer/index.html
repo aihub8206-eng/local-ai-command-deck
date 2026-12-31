@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyan">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarexen — Local AI Command Deck</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="scanlines">
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- ============ TOP HUD ============ -->
+  <header class="hud" id="hud">
+    <div class="brand">
+      <img class="brand-logo" src="assets/icon.png" alt="" />
+      <div class="brand-text">
+        <div class="brand-studio">TAREXEN<span class="blink">_</span></div>
+        <div class="brand-product">LOCAL AI COMMAND DECK <span class="ver">v1.0</span></div>
+      </div>
+    </div>
+
+    <div class="hud-status">
+      <button class="conn" id="conn-ollama" title="Ollama connection — click to reconnect">
+        <span class="led"></span>
+        <span class="conn-name">OLLAMA</span>
+        <span class="conn-state">…</span>
+      </button>
+      <button class="conn" id="conn-openai" title="OpenAI-compatible server (LM Studio / llama.cpp) — click to reconnect">
+        <span class="led"></span>
+        <span class="conn-name">LM STUDIO / OAI</span>
+        <span class="conn-state">…</span>
+      </button>
+      <button class="reconnect" id="btn-reconnect" title="Reconnect to local servers (Ctrl+R)">
+        <svg viewBox="0 0 16 16" class="px-icon"><path d="M3 8a5 5 0 0 1 9-3h-2v2h5V2h-2v1.5A7 7 0 0 0 1 8h2zm10 0a5 5 0 0 1-9 3h2V9H1v5h2v-1.5A7 7 0 0 0 15 8h-2z"/></svg>
+        RECONNECT
+      </button>
+      <div class="hud-metric" title="Models available">
+        <span class="hud-metric-label">MODELS</span>
+        <span class="hud-metric-value" id="hud-model-count">0</span>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <label class="sim-toggle" id="sim-toggle-wrap" title="Simulation Mode streams realistic demo responses without a local server">
+        <input type="checkbox" id="sim-toggle" />
+        <span class="sim-switch"><span class="sim-knob"></span></span>
+        <span class="sim-label">SIMULATION</span>
+      </label>
+      <div class="theme-switch" role="radiogroup" aria-label="Theme accent">
+        <button class="swatch" data-theme="cyan" title="Neon Cyan" aria-label="Neon Cyan"></button>
+        <button class="swatch" data-theme="amber" title="CRT Amber" aria-label="CRT Amber"></button>
+        <button class="swatch" data-theme="green" title="Acid Green" aria-label="Acid Green"></button>
+        <button class="swatch" data-theme="magenta" title="Hot Magenta" aria-label="Hot Magenta"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sim-banner" id="sim-banner" hidden>
+    <span class="sim-badge">SIMULATION MODE</span>
+    <span>Responses and telemetry are generated locally for preview. Turn simulation off to talk to your real Ollama / LM Studio models.</span>
+  </div>
+
+  <!-- ============ BODY ============ -->
+  <div class="layout">
+    <nav class="rail" aria-label="Main views">
+      <button class="rail-btn active" data-view="arena" title="Model Arena (Ctrl+1)">
+        <svg viewBox="0 0 16 16" class="px-icon"><path d="M1 2h6v12H1zm8 0h6v12H9zM3 4v2h2V4zm8 0v2h2V4z"/></svg>
+        <span class="rail-label">ARENA</span>
+        <span class="rail-key">^1</span>
+      </button>
+      <button class="rail-btn" data-view="chains" title="Automation Chain Deck (Ctrl+2)">
+        <svg viewBox="0 0 16 16" class="px-icon"><path d="M2 1h12v4H2zm5 4h2v2H7zM2 7h12v3H2zm5 3h2v1H7zM2 11h12v4H2z"/></svg>
+        <span class="rail-label">CHAINS</span>
+        <span class="rail-key">^2</span>
+      </button>
+      <button class="rail-btn" data-view="vault" title="Prompt Vault & Run History (Ctrl+3)">
+        <svg viewBox="0 0 16 16" class="px-icon"><path d="M1 2h14v12H1zm2 2v8h10V4zm2 2h6v1H5zm0 3h4v1H5z"/></svg>
+        <span class="rail-label">VAULT</span>
+        <span class="rail-key">^3</span>
+      </button>
+      <button class="rail-btn" data-view="settings" title="Settings (Ctrl+4)">
+        <svg viewBox="0 0 16 16" class="px-icon"><path d="M6 1h4v2h2l1 1 2-1 1 2-2 1v2l2 1-1 2-2-1-1 1h-2v2H6v-2H4L3 10l-2 1-1-2 2-1V6L0 5l1-2 2 1 1-1h2zm2 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <span class="rail-label">SETTINGS</span>
+        <span class="rail-key">^4</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <div class="rail-foot">
+        <div class="rail-foot-line">OFFLINE</div>
+        <div class="rail-foot-line dim">NO TELEMETRY</div>
+      </div>
+    </nav>
+
+    <main class="stage">
+      <!-- ========== ARENA ========== -->
+      <section class="view" id="view-arena">
+        <div class="view-head">
+          <div>
+            <h1 class="view-title"><span class="idx">01</span> MODEL ARENA</h1>
+            <p class="view-sub">One prompt, 2–4 local models, side-by-side. Compare speed, latency and output quality.</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn ghost" id="arena-export-md" title="Export this comparison as Markdown">EXPORT .MD</button>
+            <button class="btn ghost" id="arena-export-json" title="Export this comparison as JSON">EXPORT .JSON</button>
+          </div>
+        </div>
+
+        <div class="panel arena-setup">
+          <div class="setup-row">
+            <div class="field grow">
+              <div class="field-label">MODELS <span class="hint" id="arena-model-hint">select 2–4</span></div>
+              <div class="model-chips" id="arena-model-chips"></div>
+            </div>
+          </div>
+          <div class="setup-grid">
+            <div class="field">
+              <div class="field-label-row">
+                <span class="field-label">PROMPT</span>
+                <span class="field-tools">
+                  <button class="link-btn" id="arena-load-vault" title="Insert a saved prompt from the Vault">◂ VAULT</button>
+                  <button class="link-btn" id="arena-save-vault" title="Save this prompt to the Vault">SAVE TO VAULT</button>
+                  <button class="link-btn" id="arena-toggle-system" title="Show / hide system prompt">+ SYSTEM PROMPT</button>
+                </span>
+              </div>
+              <textarea id="arena-prompt" rows="2" spellcheck="false" placeholder="Ask something you'd like to compare across models…  (Ctrl+Enter to run)"></textarea>
+              <textarea id="arena-system" rows="2" spellcheck="false" placeholder="Optional system prompt, applied to every model" hidden></textarea>
+            </div>
+            <div class="setup-side">
+              <div class="field">
+                <div class="field-label-row"><span class="field-label">TEMPERATURE</span><span class="mono-val" id="arena-temp-val">0.7</span></div>
+                <input type="range" id="arena-temp" min="0" max="2" step="0.05" value="0.7" />
+              </div>
+              <div class="field">
+                <div class="field-label">MAX TOKENS</div>
+                <input type="number" id="arena-max" min="16" max="32768" step="16" value="512" />
+              </div>
+              <div class="run-row">
+                <button class="btn primary big" id="arena-run"><span class="btn-glyph">▶</span> RUN ARENA <kbd>^⏎</kbd></button>
+                <button class="btn danger" id="arena-stop" hidden>■ STOP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arena-results-head" id="arena-results-head" hidden>
+          <span class="section-label">RESULTS</span>
+          <span class="dim" id="arena-results-meta"></span>
+        </div>
+        <div class="arena-grid" id="arena-grid" data-count="0">
+          <div class="empty-state" id="arena-empty">
+            <div class="empty-glyph">▚▞</div>
+            <div class="empty-title">ARENA STANDING BY</div>
+            <div class="empty-text">Pick 2–4 models, write a prompt and press <b>RUN ARENA</b>. Each card streams live with tokens/sec, time-to-first-token and total latency.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== CHAINS ========== -->
+      <section class="view" id="view-chains" hidden>
+        <div class="view-head">
+          <div>
+            <h1 class="view-title"><span class="idx">02</span> AUTOMATION CHAIN DECK</h1>
+            <p class="view-sub">Reusable multi-step prompt workflows. Each step can use its own model and receives <code>{{input}}</code> and <code>{{prev}}</code>.</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn ghost" id="chain-import">IMPORT .JSON</button>
+            <button class="btn ghost" id="chain-export">EXPORT .JSON</button>
+            <button class="btn ghost" id="chain-export-all">EXPORT ALL</button>
+          </div>
+        </div>
+        <div class="chains-layout">
+          <aside class="panel chain-list-panel">
+            <div class="panel-head">
+              <span class="section-label">CHAINS</span>
+              <button class="btn tiny" id="chain-new">+ NEW</button>
+            </div>
+            <div class="chain-list" id="chain-list"></div>
+          </aside>
+          <div class="chain-main" id="chain-main"></div>
+        </div>
+      </section>
+
+      <!-- ========== VAULT ========== -->
+      <section class="view" id="view-vault" hidden>
+        <div class="view-head">
+          <div>
+            <h1 class="view-title"><span class="idx">03</span> PROMPT VAULT &amp; RUN HISTORY</h1>
+            <p class="view-sub">Saved prompts and system presets, plus every Arena and Chain run with timestamps and telemetry.</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn ghost" id="vault-export">EXPORT VAULT .JSON</button>
+            <button class="btn ghost" id="history-export">EXPORT HISTORY .JSON</button>
+          </div>
+        </div>
+        <div class="vault-layout">
+          <div class="panel vault-prompts">
+            <div class="panel-head">
+              <span class="section-label">SAVED PROMPTS</span>
+              <button class="btn tiny" id="vault-new">+ NEW</button>
+            </div>
+            <input type="search" class="search" id="vault-search" placeholder="Search prompts…" />
+            <div class="vault-list" id="vault-list"></div>
+            <div class="vault-editor" id="vault-editor" hidden></div>
+          </div>
+          <div class="panel vault-history">
+            <div class="panel-head">
+              <span class="section-label">RUN HISTORY</span>
+              <div class="seg" id="history-filter">
+                <button class="seg-btn active" data-filter="all">ALL</button>
+                <button class="seg-btn" data-filter="arena">ARENA</button>
+                <button class="seg-btn" data-filter="chain">CHAINS</button>
+              </div>
+              <button class="btn tiny danger-ghost" id="history-clear">CLEAR</button>
+            </div>
+            <div class="history-split">
+              <div class="history-list" id="history-list"></div>
+              <div class="history-detail" id="history-detail"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="view" id="view-settings" hidden>
+        <div class="view-head">
+          <div>
+            <h1 class="view-title"><span class="idx">04</span> SETTINGS</h1>
+            <p class="view-sub">Local endpoints, appearance and data. Nothing leaves this machine.</p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head"><span class="section-label">LOCAL BACKENDS</span></div>
+            <div class="field">
+              <div class="field-label">OLLAMA ENDPOINT</div>
+              <input type="text" id="set-ollama" spellcheck="false" />
+            </div>
+            <div class="field">
+              <div class="field-label">OPENAI-COMPATIBLE ENDPOINT <span class="hint">LM Studio, llama.cpp server…</span></div>
+              <input type="text" id="set-openai" spellcheck="false" />
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="set-test">TEST &amp; RECONNECT</button>
+              <button class="btn ghost" id="set-reset-urls">RESET DEFAULTS</button>
+            </div>
+            <div class="probe-report" id="probe-report"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="section-label">APPEARANCE &amp; BEHAVIOUR</span></div>
+            <div class="field">
+              <div class="field-label">THEME ACCENT</div>
+              <div class="theme-cards" id="set-themes">
+                <button class="theme-card" data-theme="cyan"><span class="swatch big" data-theme="cyan"></span>NEON CYAN</button>
+                <button class="theme-card" data-theme="amber"><span class="swatch big" data-theme="amber"></span>CRT AMBER</button>
+                <button class="theme-card" data-theme="green"><span class="swatch big" data-theme="green"></span>ACID GREEN</button>
+                <button class="theme-card" data-theme="magenta"><span class="swatch big" data-theme="magenta"></span>HOT MAGENTA</button>
+              </div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="set-scanlines" /> <span>CRT scanline overlay</span></label>
+            <label class="check-row"><input type="checkbox" id="set-sim" /> <span>Simulation Mode (demo responses, no server needed)</span></label>
+            <div class="field">
+              <div class="field-label">DEFAULT CHAIN MODEL</div>
+              <select id="set-default-model"></select>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="section-label">DATA</span></div>
+            <p class="muted">Chains, prompts, history and settings are stored locally<span id="store-path-note"></span>.</p>
+            <div class="row-actions">
+              <button class="btn ghost" id="data-export">EXPORT ALL DATA</button>
+              <button class="btn ghost" id="data-import">IMPORT DATA</button>
+              <button class="btn danger-ghost" id="data-reset">RESET STARTER CHAINS</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="section-label">KEYBOARD SHORTCUTS</span></div>
+            <div class="shortcut-grid">
+              <kbd>Ctrl+1…4</kbd><span>Switch views</span>
+              <kbd>Ctrl+Enter</kbd><span>Run Arena / Chain</span>
+              <kbd>Esc</kbd><span>Stop running generation</span>
+              <kbd>Ctrl+R</kbd><span>Reconnect to local servers</span>
+              <kbd>Ctrl+E</kbd><span>Export current Arena run (.md)</span>
+              <kbd>Ctrl+Shift+S</kbd><span>Toggle Simulation Mode</span>
+            </div>
+          </div>
+          <div class="panel about">
+            <div class="panel-head"><span class="section-label">ABOUT</span></div>
+            <div class="about-row">
+              <img src="assets/icon.png" alt="" class="about-logo" />
+              <div>
+                <div class="brand-studio">TAREXEN</div>
+                <div class="muted">Local AI Command Deck <span id="about-version">v1.0.0</span></div>
+                <div class="muted">100% offline · zero cloud telemetry · your models, your machine.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ BOTTOM STATUS DECK ============ -->
+  <footer class="statusbar">
+    <span class="sb-item"><span class="sb-key">DECK</span> <span id="sb-view">ARENA</span></span>
+    <span class="sb-item"><span class="sb-key">BACKEND</span> <span id="sb-backend">—</span></span>
+    <span class="sb-item"><span class="sb-key">LAST RUN</span> <span id="sb-last">—</span></span>
+    <span class="sb-spacer"></span>
+    <span class="sb-item dim" id="sb-hint">Ctrl+Enter run · Esc stop</span>
+    <span class="sb-item"><span class="sb-key">ACCENT</span> <span id="sb-theme">NEON CYAN</span></span>
+    <span class="sb-item clock" id="sb-clock">00:00:00</span>
+  </footer>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal panel" role="dialog" aria-modal="true">
+      <div class="panel-head"><span class="section-label" id="modal-title">SELECT</span><button class="btn tiny" id="modal-close">✕</button></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
